@@ -2,6 +2,7 @@
 namespace n2n\util\net;
 
 use PHPUnit\Framework\TestCase;
+use n2n\util\ex\ParseException;
 
 class CidrTest extends TestCase {
 
@@ -49,6 +50,36 @@ class CidrTest extends TestCase {
 	function testInvalidExpression(string $expression) {
 		$this->expectException(\InvalidArgumentException::class);
 		Cidr::create($expression, true);
+	}
+
+	/**
+	 * @dataProvider invalidExpressions
+	 */
+	function testParseThrowsParseException(string $expression) {
+		$this->expectException(ParseException::class);
+		Cidr::parse($expression, true);
+	}
+
+	function testParsePlainIpRejectedIfNotLenient() {
+		$this->expectException(ParseException::class);
+		Cidr::parse('10.0.0.1');
+	}
+
+	function testCreateWrapsParseException() {
+		try {
+			Cidr::create('10.0.0.0/33');
+			$this->fail('InvalidArgumentException expected.');
+		} catch (\InvalidArgumentException $e) {
+			$this->assertInstanceOf(ParseException::class, $e->getPrevious());
+			$this->assertSame($e->getPrevious()->getMessage(), $e->getMessage());
+		}
+	}
+
+	function testParse() {
+		$cidr = Cidr::parse('10.0.0.1', true);
+
+		$this->assertSame('10.0.0.1/32', (string) $cidr);
+		$this->assertSame($cidr, Cidr::parse($cidr));
 	}
 
 	static function invalidExpressions(): array {

@@ -3,6 +3,7 @@ namespace n2n\util\net;
 
 use PHPUnit\Framework\TestCase;
 use n2n\util\ex\UnsupportedOperationException;
+use n2n\util\ex\ParseException;
 
 class IpAddressTest extends TestCase {
 
@@ -33,6 +34,31 @@ class IpAddressTest extends TestCase {
 	function testInvalidExpression(string $expression) {
 		$this->expectException(\InvalidArgumentException::class);
 		IpAddress::create($expression);
+	}
+
+	/**
+	 * @dataProvider invalidExpressions
+	 */
+	function testParseThrowsParseException(string $expression) {
+		$this->expectException(ParseException::class);
+		IpAddress::parse($expression);
+	}
+
+	function testCreateWrapsParseException() {
+		try {
+			IpAddress::create('not-an-ip');
+			$this->fail('InvalidArgumentException expected.');
+		} catch (\InvalidArgumentException $e) {
+			$this->assertInstanceOf(ParseException::class, $e->getPrevious());
+			$this->assertSame($e->getPrevious()->getMessage(), $e->getMessage());
+		}
+	}
+
+	function testParse() {
+		$ipAddress = IpAddress::parse('2001:db8::1');
+
+		$this->assertSame('2001:db8::1', (string) $ipAddress);
+		$this->assertSame($ipAddress, IpAddress::parse($ipAddress));
 	}
 
 	static function invalidExpressions(): array {

@@ -1,6 +1,8 @@
 <?php
 namespace n2n\util\net;
 
+use n2n\util\ex\ParseException;
+
 /**
  * An IPv4 or IPv6 network in CIDR notation, e.g. <code>192.168.0.0/16</code> or <code>2001:db8::/32</code>.
  */
@@ -14,26 +16,41 @@ final class Cidr implements \Stringable {
 	}
 
 	/**
+	 * Same as {@see self::parse()} but throws an unchecked exception. Use it for values which are expected to be
+	 * valid (e.g. from code); use {@see self::parse()} for user or config input.
+	 *
+	 * @param string|Cidr $expression see {@see self::parse()}
+	 * @param bool $lenient see {@see self::parse()}
+	 */
+	static function create(string|Cidr $expression, bool $lenient = false): Cidr {
+		try {
+			return self::parse($expression, $lenient);
+		} catch (ParseException $e) {
+			throw new \InvalidArgumentException($e->getMessage(), previous: $e);
+		}
+	}
+
+	/**
 	 * @param string|Cidr $expression e.g. <code>10.0.0.0/8</code> or <code>2001:db8::/32</code>. Host bits are
 	 * 		cleared, so <code>192.168.1.5/24</code> becomes <code>192.168.1.0/24</code>.
 	 * @param bool $lenient if true, a plain ip address (e.g. <code>10.0.0.1</code>) is also accepted and converted
 	 * 		to a cidr that contains only this address (<code>/32</code> for IPv4, <code>/128</code> for IPv6).
-	 * @throws \InvalidArgumentException if the expression is not a valid cidr (or ip address if lenient).
+	 * @throws ParseException if the expression is not a valid cidr (or ip address if lenient).
 	 */
-	static function create(string|Cidr $expression, bool $lenient = false): Cidr {
+	static function parse(string|Cidr $expression, bool $lenient = false): Cidr {
 		if ($expression instanceof Cidr) {
 			return $expression;
 		}
 
 		$parts = explode('/', $expression, 2);
 		if (count($parts) === 1 && !$lenient) {
-			throw new \InvalidArgumentException('Invalid cidr, prefix length missing: ' . $expression);
+			throw new ParseException('Invalid cidr, prefix length missing: ' . $expression);
 		}
 
 		try {
-			$address = IpAddress::create($parts[0]);
-		} catch (\InvalidArgumentException $e) {
-			throw new \InvalidArgumentException('Invalid cidr, invalid ip address: ' . $expression, previous: $e);
+			$address = IpAddress::parse($parts[0]);
+		} catch (ParseException $e) {
+			throw new ParseException('Invalid cidr, invalid ip address: ' . $expression, previous: $e);
 		}
 
 		$maxPrefixLength = strlen($address->getBytes()) * 8;
@@ -42,7 +59,7 @@ final class Cidr implements \Stringable {
 		}
 
 		if (!ctype_digit($parts[1]) || (int) $parts[1] > $maxPrefixLength) {
-			throw new \InvalidArgumentException('Invalid cidr, invalid prefix length: ' . $expression);
+			throw new ParseException('Invalid cidr, invalid prefix length: ' . $expression);
 		}
 
 		$prefixLength = (int) $parts[1];

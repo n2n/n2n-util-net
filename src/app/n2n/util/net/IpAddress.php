@@ -2,6 +2,7 @@
 namespace n2n\util\net;
 
 use n2n\util\ex\UnsupportedOperationException;
+use n2n\util\ex\ParseException;
 
 /**
  * A validated IPv4 or IPv6 address.
@@ -17,17 +18,32 @@ final class IpAddress implements \Stringable {
 	}
 
 	/**
+	 * Same as {@see self::parse()} but throws an unchecked exception. Use it for values which are expected to be
+	 * valid (e.g. from code); use {@see self::parse()} for user or config input.
+	 *
 	 * @param string|IpAddress $expression e.g. <code>192.0.2.1</code> or <code>2001:db8::1</code>
 	 * @throws \InvalidArgumentException if the expression is not a valid ip address.
 	 */
 	static function create(string|IpAddress $expression): IpAddress {
+		try {
+			return self::parse($expression);
+		} catch (ParseException $e) {
+			throw new \InvalidArgumentException($e->getMessage(), previous: $e);
+		}
+	}
+
+	/**
+	 * @param string|IpAddress $expression e.g. <code>192.0.2.1</code> or <code>2001:db8::1</code>
+	 * @throws ParseException if the expression is not a valid ip address.
+	 */
+	static function parse(string|IpAddress $expression): IpAddress {
 		if ($expression instanceof IpAddress) {
 			return $expression;
 		}
 
 		if (filter_var($expression, FILTER_VALIDATE_IP) === false
 				|| false === ($bytes = inet_pton($expression))) {
-			throw new \InvalidArgumentException('Invalid ip address: ' . $expression);
+			throw new ParseException('Invalid ip address: ' . $expression);
 		}
 
 		return new IpAddress($bytes);
