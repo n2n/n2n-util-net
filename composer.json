@@ -1,0 +1,40 @@
+{
+	"name" : "n2n/n2n-util-net",
+	"type" : "library",
+	"description" : "network utils (ip addresses, cidrs) for n2n framework",
+	"keywords" : [
+		"n2n",
+		"ip",
+		"cidr"
+	],
+	"homepage" : "http://n2n.rocks/",
+	"license" : "LGPL-3.0-or-later",
+	"authors" : [
+      {
+        "name" : "Andreas von Burg",
+        "email" : "a@von-burg.net",
+        "homepage" : "https://www.von-burg.net/"
+      }
+	],
+	"minimum-stability" : "dev",
+	"prefer-stable": true,
+	"config" : {
+		"vendor-dir" : "src/vendor"
+	},
+	"require" : {
+      "n2n/n2n-util": "~7.5.0"
+    },
+	"require-dev" : {
+		"phpunit/phpunit" : "^9.6.26"
+	},
+	"autoload" : {
+		"psr-4" : {
+			"n2n\\util\\net\\" : "src/app/n2n/util/net"
+		}
+	},
+	"autoload-dev" : {
+		"psr-4" : {
+			"n2n\\util\\net\\" : "src/test/n2n/util/net"
+		}
+	}
+}
